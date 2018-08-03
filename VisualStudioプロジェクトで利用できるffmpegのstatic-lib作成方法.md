@@ -2,9 +2,9 @@
 ## msys2導入
 公式サイトからインストーラをダウンロードしてインストールする。  
 (以下、`C:\msys64`にインストールしたとして記述しています。)  
-mingw32, mingw64, msys2のどれかを起動する。  
+msys2-mingw32, msys2-mingw64, msys2のどれかを起動する。  
 
-以下のコマンドでpacman全パッケージのアップデートする。
+以下のコマンドでパッケージマネージャpacmanの全パッケージのアップデートを行う。
 ```sh
 pacman -Syuu
 ```
@@ -22,8 +22,9 @@ pacman -S mingw-w64-x86_64-gcc
 ```
 
 ## 環境変数の設定
-コマンドプロンプトからmsys2を開いたときに、元々のWindowsシェルのパスを引き継いでmsys2シェルを起動するように設定する。  `C:\msys64\msys2_shell.cmd`をテキストエディタで開き、冒頭部の下記コメントのコメントを外す。
-```sh
+コマンドプロンプトからmsys2を開いたときに、元々のWindowsシェルのパスを引き継いでmsys2シェルを起動するように設定する。  
+`C:\msys64\msys2_shell.cmd`をテキストエディタで開き、冒頭部の下記コメントのコメントを外す。
+```cmd
 rem To export full current PATH from environment into MSYS2 use '-use-full-path' parameter
 rem or uncomment next line
 set MSYS2_PATH_TYPE=inherit
@@ -36,47 +37,47 @@ msys2上で`git clone`を行い、公式サイトからffmpegのソースコー�
 # ffmpegビルド
 ## ビルド用msys2起動
 VisualStudioはクロスコンパイル用に、ホスト環境とターゲット環境の組み合わせに対してツールキットを切り替える仕組みになっている。  
-作成するffmpegのlibの環境に合わせて起動するVisualStudioのコマンドプロンプトを以下の様に切り替える。
+作成するffmpegのlibの環境に合わせて、起動するVisualStudioのコマンドプロンプトを以下の様に切り替える。
 - 32bit用のlibを生成する場合  
   - [スタート] > [Visual Studio Tools] > [VC] > [VS 20xx用 x64_x86 Cross Tools コマンドプロンンプト]を起動
   - 以下のコマンドでmsys2起動
-  ```sh
+  ```cmd
   C:\msys64\msys2_shell.cmd -mingw32
   ```
 - 64bit用のlibを生成する場合  
   - [スタート] > [Visual Studio Tools] > [VC] > [VS 20xx用 x64 Native Tools コマンドプロンンプト]を起動
   - 以下のコマンドでmsys2起動
-  ```sh
+  ```cmd
   C:\msys64\msys2_shell.cmd -mingw64
   ```
 
 ## PATH設定
-linkコマンドでmsys2に導入されているものではなく、VisualStudioのものを使用する様にPATHの順番を変更する。  
-まず今パスが通っているVCのパスを取得する。
-```
+linkコマンド実行時に、msys2に導入されているものではなく、VisualStudioのものを使用するようにPATHの順番を変更する。  
+まず、今パスが通っているVCのパスを取得する。
+```sh
 $ which -a cl
-/c/Program Files (x86)/Microsoft Visual Studio 15.0/VC/BIN/cl
+/c/Program Files (x86)/Microsoft Visual Studio/2017/Community/VC/Tools/MSVC/14.14.26428/bin/HostX64/x64/cl
 ```
 
 このclの入っているフォルダにlinkも入っているので、PATHの最初に追加する。
-```
-export PATH="/c/Program Files (x86)/Microsoft Visual Studio 15.0/VC/BIN:$PATH"
+```sh
+export PATH="/c/Program Files (x86)/Microsoft Visual Studio/2017/Community/VC/Tools/MSVC/14.14.26428/bin/HostX64/x64:$PATH"
 ```
 
 下記のコマンドを実行し、追加したパスが最初に出てくることを確認する。
 ```sh
 $ which -a link
-/c/Program Files (x86)/Microsoft Visual Studio 15.0/VC/BIN/link
+/c/Program Files (x86)/Microsoft Visual Studio/2017/Community/VC/Tools/MSVC/14.14.26428/bin/HostX64/x64/link
 /usr/bin/link
 /bin/link
-/c/Program Files (x86)/Microsoft Visual Studio 15.0/VC/BIN/link
+/c/Program Files (x86)/Microsoft Visual Studio/2017/Community/VC/Tools/MSVC/14.14.26428/bin/HostX64/x64/link
 ```
 
 ## configure
 ビルド結果を格納するディレクトリ`/tmp/ffmpeg/out`を作成する。  
-カレントディレクトリをoutフォルダに移動しする。  
-以下のコマンドでconfigureを実行。(32bit用)
-```
+カレントディレクトリをoutフォルダに移動する。  
+以下のコマンドでconfigureを実行。(32bit用。64bit用に変更する部分は後述)
+```sh
 ../ffmpeg/configure \
 --toolchain=msvc \
 --prefix=./x86Debug \
@@ -108,7 +109,7 @@ $ which -a link
 --enable-debug
 ```
 
-**ポイント**
+### ポイント
 - コンパイラをVisualStudioにする。  
   ```sh
   toolchain=msvc
@@ -120,7 +121,8 @@ $ which -a link
   --pkg-config-flags="--static" 
   --extra-cflags="-I/mingw32/include -MT"
   ```
-  `extra-cflags`はデバッグ用には`-MTd`、リリース用には`-MT`を設定する。
+  `extra-cflags`はデバッグ用には`-MTd`、リリース用には`-MT`を設定する。  
+  CRTをdll利用にする場合は`-MDd`(デバッグ用)、`-MD`(リリース用)を設定する。
 - 最適化
   ```sh
   --optflags="-O2"
@@ -148,7 +150,15 @@ make clean
 make
 make install
 ```
-生成したlibはconfigureのprefixオプションに設定したパスに置かれる。
+生成したlibはconfigureのprefixオプションに設定したパスに置かれる。  
+拡張子.aのファイルが生成されるが、.libファイルと同じようにVisualStudioで追加のライブラリに設定することが可能。
 
 # libを自プロジェクトで使用
 VisualStuioの追加のライブラリにBcrypt.libを追加する。
+
+# おまけ
+\etc\pacman.confに`ILoveCandy`と追記すると、pacmanでパッケージインストール時のプログレスバーがパックマンに変化する。
+
+# 参考サイト
+- [ffmpegをwindows向けにビルドした方法](https://qiita.com/omochimetaru/items/35df0524594255354885)
+- [FFmpegのビルド](http://mylabo.webcrow.jp/ffmpeg.php)
