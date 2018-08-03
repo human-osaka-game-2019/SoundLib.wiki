@@ -1,0 +1,111 @@
+# 環境構築
+## msys2導入
+公式サイトからインストーラをダウンロードしてインストールする。  
+(以下、`C:\msys64`にインストールしたとして記述しています。)
+mingw32, mingw64, msys2のどれかを起動する。  
+
+以下のコマンドでpacman全パッケージのアップデートする。
+```sh
+pacman -Syuu
+```
+初回実行時はmsys2の再起動を促されるので再起動する。  
+再起動後、再度上記コマンドを実行しパッケージのアップデートを行う。  
+数回コマンドを再実行し、これ以上アップデートするものがないというメッセージが表示されるまで繰り返す。
+
+下記のツールをインストールする。
+```sh
+pacman -S make
+pacman -S diffutils
+pacman -S yasm
+pacman -S mingw-w64-i686-gcc
+pacman -S mingw-w64-x86_64-gcc
+```
+
+## 環境変数の設定
+コマンドプロンプトからmsys2を開いたときに、元々のWindowsシェルのパスを引き継いでmsys2シェルを起動するように設定する。  `C:\msys64\msys2_shell.cmd`をテキストエディタで開き、冒頭部の下記コメントのコメントを外す。
+```sh
+rem To export full current PATH from environment into MSYS2 use '-use-full-path' parameter
+rem or uncomment next line
+set MSYS2_PATH_TYPE=inherit
+```
+
+## ffmpegソースコード取得
+msys2上で`git clone`を行い、公式サイトからffmpegのソースコードをダウンロードする。
+(以下、`/tmp/ffmpeg/ffmpeg`にダウンロードしたとして記述しています。)
+
+# ffmpegビルド
+## ビルド用msys2起動
+Visual Studioはクロスコンパイル用に、ホスト環境とターゲット環境の組み合わせに対してツールキットを切り替える仕組みになっている。  
+作成するffmpegのlibの環境に合わせて起動するVisualStudioのコマンドプロンプトを以下の様に切り替える。
+- 32bit用のlibを生成する場合  
+  - [スタート] > [Visual Studio Tools] > [VC] > [VS 20xx用 x64_x86 Cross Tools コマンドプロンンプト]を起動
+  - 以下のコマンドでmsys2起動
+```sh
+C:\msys64\msys2_shell.cmd -mingw32
+```
+- 64bit用のlibを生成する場合  
+  - [スタート] > [Visual Studio Tools] > [VC] > [VS 20xx用 x64 Native Tools コマンドプロンンプト]を起動
+  - 以下のコマンドでmsys2起動
+```sh
+C:\msys64\msys2_shell.cmd -mingw64
+```
+
+## PATH設定
+linkコマンドでmsys2に導入されているものではなく、VisualStudioのものを使用する様にPATHの順番を変更する。  
+まず今パスが通っているVCのパスを取得する。
+```
+$ which -a cl
+/c/Program Files (x86)/Microsoft Visual Studio 15.0/VC/BIN/cl
+```
+
+このclの入っているフォルダにlinkも入っているので、PATHの最初に追加する。
+```
+export PATH="/c/Program Files (x86)/Microsoft Visual Studio 15.0/VC/BIN:$PATH"
+```
+
+下記のコマンドを実行し、追加したパスが最初に出てくることを確認する。
+```sh
+$ which -a link
+/c/Program Files (x86)/Microsoft Visual Studio 15.0/VC/BIN/link
+/usr/bin/link
+/bin/link
+/c/Program Files (x86)/Microsoft Visual Studio 15.0/VC/BIN/link
+```
+
+## configure
+ビルド結果を格納するディレクトリ`/tmp/ffmpeg/out`を作成する。  
+カレントディレクトリをoutフォルダに移動しする。  
+以下のコマンドでconfigureを実行。
+```
+../ffmpeg/configure \
+--toolchain=msvc \
+--prefix=./x86Debug \
+--cpu=i686 \
+--target-os=mingw32 \
+--arch=x86 \
+--enable-static \
+--disable-shared \
+--enable-cross-compile \
+--disable-doc \
+--disable-htmlpages \
+--disable-manpages \
+--disable-podpages \
+--disable-txtpages \
+--disable-swscale \
+--disable-avfilter \
+--disable-avdevice \
+--disable-postproc \
+--disable-ffmpeg \
+--disable-ffplay \
+--disable-ffprobe \
+--disable-network \
+--optflags="-O2" \
+--extra-cflags="-I/mingw32/include -MT" \
+--extra-ldflags="-LIBPATH:/mingw32/lib" \
+--extra-libs="user32.lib" \
+--pkg-config-flags="--static" \
+--enable-small 
+```
+
+** ポイント **
+- toolchain=msvc  
