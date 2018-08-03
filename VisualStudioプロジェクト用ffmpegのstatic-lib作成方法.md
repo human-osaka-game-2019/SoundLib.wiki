@@ -154,7 +154,7 @@ make install
 拡張子.aのファイルが生成されるが、.libファイルと同じようにVisualStudioで追加のライブラリに設定することが可能。
 
 # libを自プロジェクトで使用
-VisualStuioの追加のライブラリにBcrypt.libを追加する。
+VisualStuioでプロジェクトのプロパティから追加のライブラリにBcrypt.libを追加する。
 
 # おまけ
 `\etc\pacman.conf`に`ILoveCandy`と追記すると、pacmanでパッケージインストール時のプログレスバーがパックマンに変化する。
