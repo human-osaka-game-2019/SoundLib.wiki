@@ -1,7 +1,7 @@
 # 環境構築
 ## msys2導入
 公式サイトからインストーラをダウンロードしてインストールする。  
-(以下、`C:\msys64`にインストールしたとして記述しています。)
+(以下、`C:\msys64`にインストールしたとして記述しています。)  
 mingw32, mingw64, msys2のどれかを起動する。  
 
 以下のコマンドでpacman全パッケージのアップデートする。
@@ -30,25 +30,25 @@ set MSYS2_PATH_TYPE=inherit
 ```
 
 ## ffmpegソースコード取得
-msys2上で`git clone`を行い、公式サイトからffmpegのソースコードをダウンロードする。
+msys2上で`git clone`を行い、公式サイトからffmpegのソースコードをダウンロードする。  
 (以下、`/tmp/ffmpeg/ffmpeg`にダウンロードしたとして記述しています。)
 
 # ffmpegビルド
 ## ビルド用msys2起動
-Visual Studioはクロスコンパイル用に、ホスト環境とターゲット環境の組み合わせに対してツールキットを切り替える仕組みになっている。  
+VisualStudioはクロスコンパイル用に、ホスト環境とターゲット環境の組み合わせに対してツールキットを切り替える仕組みになっている。  
 作成するffmpegのlibの環境に合わせて起動するVisualStudioのコマンドプロンプトを以下の様に切り替える。
 - 32bit用のlibを生成する場合  
   - [スタート] > [Visual Studio Tools] > [VC] > [VS 20xx用 x64_x86 Cross Tools コマンドプロンンプト]を起動
   - 以下のコマンドでmsys2起動
-```sh
-C:\msys64\msys2_shell.cmd -mingw32
-```
+  ```sh
+  C:\msys64\msys2_shell.cmd -mingw32
+  ```
 - 64bit用のlibを生成する場合  
   - [スタート] > [Visual Studio Tools] > [VC] > [VS 20xx用 x64 Native Tools コマンドプロンンプト]を起動
   - 以下のコマンドでmsys2起動
-```sh
-C:\msys64\msys2_shell.cmd -mingw64
-```
+  ```sh
+  C:\msys64\msys2_shell.cmd -mingw64
+  ```
 
 ## PATH設定
 linkコマンドでmsys2に導入されているものではなく、VisualStudioのものを使用する様にPATHの順番を変更する。  
@@ -75,7 +75,7 @@ $ which -a link
 ## configure
 ビルド結果を格納するディレクトリ`/tmp/ffmpeg/out`を作成する。  
 カレントディレクトリをoutフォルダに移動しする。  
-以下のコマンドでconfigureを実行。
+以下のコマンドでconfigureを実行。(32bit用)
 ```
 ../ffmpeg/configure \
 --toolchain=msvc \
@@ -100,12 +100,55 @@ $ which -a link
 --disable-ffprobe \
 --disable-network \
 --optflags="-O2" \
---extra-cflags="-I/mingw32/include -MT" \
+--extra-cflags="-I/mingw32/include -MTd" \
 --extra-ldflags="-LIBPATH:/mingw32/lib" \
 --extra-libs="user32.lib" \
 --pkg-config-flags="--static" \
---enable-small 
+--enable-small \
+--enable-debug
 ```
 
-** ポイント **
-- toolchain=msvc  
+**ポイント**
+- コンパイラをVisualStudioにする。  
+  ```sh
+  toolchain=msvc
+  ```
+- static lib生成
+  ```sh
+  --enable-static 
+  --disable-shared 
+  --pkg-config-flags="--static" 
+  --extra-cflags="-I/mingw32/include -MT"
+  ```
+  `extra-cflags`はデバッグ用には`-MTd`、リリース用には`-MT`を設定する。
+- 最適化
+  ```sh
+  --optflags="-O2"
+  ```
+  最適化をかけないと、ARM等他のプラットフォーム用のコードもコンパイル対象になってしまい、生成後のlibを自プロジェクトでビルドした時にリンクエラーが発生する。
+- GCC用の命令をMSVC用に変更
+  ```sh
+  --extra-ldflags="-LIBPATH:/mingw32/lib"
+  --extra-libs="user32.lib"
+  ```
+  色々なサイトではGCCでコンパイルする場合の命令が書かれているので、参考にする場合は以下の部分をMSVC用に書き換える。  
+  `-L`は`-LIBPATH:`に、`-lfoo`は`foo.lib`に変更する。
+- 64bitの場合の変更点
+  ```sh
+  --cpu=x86_64
+  --arch=x86_64
+  --extra-cflags="-I/mingw64/include -MT"
+  --extra-ldflags="-LIBPATH:/mingw64/lib"
+  ```
+
+## make
+configureが完了したら、以下のコマンドを1つずつ実行し、libを生成する。
+```sh
+make clean
+make
+make install
+```
+生成したlibはconfigureのprefixオプションに設定したパスに置かれる。
+
+# libを自プロジェクトで使用
+VisualStuioの追加のライブラリにBcrypt.libを追加する。
