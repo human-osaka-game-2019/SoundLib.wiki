@@ -157,7 +157,7 @@ make install
 VisualStuioの追加のライブラリにBcrypt.libを追加する。
 
 # おまけ
-\etc\pacman.confに`ILoveCandy`と追記すると、pacmanでパッケージインストール時のプログレスバーがパックマンに変化する。
+`\etc\pacman.conf`に`ILoveCandy`と追記すると、pacmanでパッケージインストール時のプログレスバーがパックマンに変化する。
 
 # 参考サイト
 - [ffmpegをwindows向けにビルドした方法](https://qiita.com/omochimetaru/items/35df0524594255354885)
