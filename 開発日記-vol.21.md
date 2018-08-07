@@ -6,7 +6,7 @@
 このため、`IXAudio2SourceVoice::FlushSourceBuffers()`をその後に呼んでバッファをクリアしている。  
 これもタイミングの問題で、バッファクリアした後に`IXAudio2VoiceCallback::OnBufferEnd()`コールバックが発生するとメモリアクセス違反となるのではなかろうか。
 
-[[開発日記-vol.24#曲の終わりのメモリアクセス違反対応]]と同様に、再生停止メソッドが呼ばれたタイミングでは`XAUDIO2_END_OF_STREAM`をセットするのみとし、`IXAudio2VoiceCallback::OnStreamEnd()`コールバック内で`IXAudio2SourceVoice::FlushSourceBuffers()`を行うことにした。   
+[[開発日記-vol.20#曲の終わりのメモリアクセス違反対応]]と同様に、再生停止メソッドが呼ばれたタイミングでは`XAUDIO2_END_OF_STREAM`をセットするのみとし、`IXAudio2VoiceCallback::OnStreamEnd()`コールバック内で`IXAudio2SourceVoice::FlushSourceBuffers()`を行うことにした。   
 
 ## プログラム終了時にアクセス違反発生
 winapi_thunks.cpp の`__acrt_AppPolicyGetThreadInitializationTypeInternal()`内でエラーが発生する。  
